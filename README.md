@@ -13,6 +13,8 @@ A job application tracker for CS 465 Full Stack Web Development.
 
 ## Run the backend
 
+Requires Node.js 18 or newer. Use a current Node.js LTS release for development.
+
 Open a terminal in the repository folder:
 
 ```bash
