@@ -1,50 +1,66 @@
 import { useState } from 'react';
 import './ApplicationForm.css';
+import {
+  STATUS_OPTIONS,
+  MAX_LENGTH,
+  MAX_URL_LENGTH,
+  MAX_NOTES_LENGTH,
+  EMPTY_APPLICATION,
+  todayDate,
+  validateApplication,
+} from './applicationValidation';
 
-export const STATUS_OPTIONS = ['Saved', 'Applied', 'Interviewing', 'Offer', 'Rejected'];
+const FIELDS = Object.keys(EMPTY_APPLICATION);
 
-const MAX_LENGTH = 100;
-
-const EMPTY_APPLICATION = {
-  company: '',
-  jobTitle: '',
-  status: 'Applied',
-};
-
-export function validateApplication(values) {
-  const errors = {};
-  const company = values.company.trim();
-  const jobTitle = values.jobTitle.trim();
-
-  if (!company) {
-    errors.company = 'Company is required.';
-  } else if (company.length > MAX_LENGTH) {
-    errors.company = `Company must be ${MAX_LENGTH} characters or fewer.`;
+// Turns API values (which use null for empty fields) into form values.
+function toFormValues(application) {
+  const values = { ...EMPTY_APPLICATION };
+  for (const field of FIELDS) {
+    if (application[field] !== null && application[field] !== undefined) {
+      values[field] = application[field];
+    }
   }
-
-  if (!jobTitle) {
-    errors.jobTitle = 'Job title is required.';
-  } else if (jobTitle.length > MAX_LENGTH) {
-    errors.jobTitle = `Job title must be ${MAX_LENGTH} characters or fewer.`;
-  }
-
-  if (!STATUS_OPTIONS.includes(values.status)) {
-    errors.status = 'Choose a valid status.';
-  }
-
-  return errors;
+  return values;
 }
 
-// Add Application form. It does not save anything yet: on a valid submit it
-// passes the cleaned values to onSubmit so the parent can decide what to do.
-export default function ApplicationForm({ initialValues = EMPTY_APPLICATION, onSubmit, onCancel }) {
-  const [values, setValues] = useState({ ...EMPTY_APPLICATION, ...initialValues });
+// Turns form values into the request body the API expects.
+function toRequestBody(values) {
+  return {
+    company: values.company.trim(),
+    jobTitle: values.jobTitle.trim(),
+    status: values.status,
+    postingUrl: values.postingUrl.trim(),
+    applicationDate: values.applicationDate || null,
+    interviewDate: values.interviewDate || null,
+    notes: values.notes.trim(),
+  };
+}
+
+// Shared form for adding and editing an application. On a valid submit it
+// awaits onSubmit(application). If onSubmit throws an error with fieldErrors
+// (like ApiError), those messages are shown next to the matching fields.
+export default function ApplicationForm({
+  title = 'Add application',
+  submitLabel = 'Save application',
+  initialValues = {},
+  onSubmit,
+  onCancel,
+}) {
+  const [startValues] = useState(() => toFormValues(initialValues));
+  const [values, setValues] = useState(startValues);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
     const nextValues = { ...values, [name]: value };
+
+    // Choosing Applied with no date fills in today, as in the mockup.
+    if (name === 'status' && value === 'Applied' && !values.applicationDate) {
+      nextValues.applicationDate = todayDate();
+    }
     setValues(nextValues);
 
     // Once a field has been touched, re-check it as the user types.
@@ -59,31 +75,37 @@ export default function ApplicationForm({ initialValues = EMPTY_APPLICATION, onS
     setErrors(validateApplication(values));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting) return;
+
     const nextErrors = validateApplication(values);
     setErrors(nextErrors);
-    setTouched({ company: true, jobTitle: true, status: true });
+    setTouched(Object.fromEntries(FIELDS.map((field) => [field, true])));
+    setFormError('');
 
-    if (Object.keys(nextErrors).length > 0) {
+    if (Object.keys(nextErrors).length > 0 || !onSubmit) {
       return;
     }
 
-    const application = {
-      company: values.company.trim(),
-      jobTitle: values.jobTitle.trim(),
-      status: values.status,
-    };
-
-    if (onSubmit) {
-      onSubmit(application);
+    setSubmitting(true);
+    try {
+      await onSubmit(toRequestBody(values));
+    } catch (error) {
+      const fieldErrors = error.fieldErrors || {};
+      const { body, ...rest } = fieldErrors;
+      setErrors(rest);
+      setFormError(body || (Object.keys(rest).length ? 'Please fix the highlighted fields.' : error.message));
+    } finally {
+      setSubmitting(false);
     }
   }
 
   function handleCancel() {
-    setValues({ ...EMPTY_APPLICATION, ...initialValues });
+    setValues(startValues);
     setErrors({});
     setTouched({});
+    setFormError('');
     if (onCancel) {
       onCancel();
     }
@@ -91,74 +113,90 @@ export default function ApplicationForm({ initialValues = EMPTY_APPLICATION, onS
 
   const showError = (name) => touched[name] && errors[name];
 
+  const fieldProps = (name) => ({
+    id: name,
+    name,
+    value: values[name],
+    onChange: handleChange,
+    onBlur: handleBlur,
+    'aria-invalid': Boolean(showError(name)),
+    'aria-describedby': showError(name) ? `${name}-error` : undefined,
+  });
+
+  const errorMessage = (name) =>
+    showError(name) && (
+      <p id={`${name}-error`} className="form-error">{errors[name]}</p>
+    );
+
   return (
     <form className="application-form" onSubmit={handleSubmit} noValidate>
-      <h2>Add application</h2>
+      <h1>{title}</h1>
+
+      {formError && (
+        <p className="form-error form-error-banner" role="alert">{formError}</p>
+      )}
 
       <div className="form-field">
         <label htmlFor="company">Company *</label>
-        <input
-          id="company"
-          name="company"
-          type="text"
-          value={values.company}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          maxLength={MAX_LENGTH}
-          aria-invalid={Boolean(showError('company'))}
-          aria-describedby={showError('company') ? 'company-error' : undefined}
-        />
-        {showError('company') && (
-          <p id="company-error" className="form-error">{errors.company}</p>
-        )}
+        <input type="text" maxLength={MAX_LENGTH} {...fieldProps('company')} />
+        {errorMessage('company')}
       </div>
 
       <div className="form-field">
         <label htmlFor="jobTitle">Job title *</label>
+        <input type="text" maxLength={MAX_LENGTH} {...fieldProps('jobTitle')} />
+        {errorMessage('jobTitle')}
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="postingUrl">Posting URL</label>
         <input
-          id="jobTitle"
-          name="jobTitle"
-          type="text"
-          value={values.jobTitle}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          maxLength={MAX_LENGTH}
-          aria-invalid={Boolean(showError('jobTitle'))}
-          aria-describedby={showError('jobTitle') ? 'jobTitle-error' : undefined}
+          type="url"
+          placeholder="https://example.com/jobs/123"
+          maxLength={MAX_URL_LENGTH}
+          {...fieldProps('postingUrl')}
         />
-        {showError('jobTitle') && (
-          <p id="jobTitle-error" className="form-error">{errors.jobTitle}</p>
-        )}
+        {errorMessage('postingUrl')}
       </div>
 
       <div className="form-field">
         <label htmlFor="status">Status</label>
-        <select
-          id="status"
-          name="status"
-          value={values.status}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          aria-invalid={Boolean(showError('status'))}
-          aria-describedby={showError('status') ? 'status-error' : undefined}
-        >
+        <select {...fieldProps('status')}>
           {STATUS_OPTIONS.map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
           ))}
         </select>
-        {showError('status') && (
-          <p id="status-error" className="form-error">{errors.status}</p>
-        )}
+        {errorMessage('status')}
       </div>
 
-      <div className="form-actions">
+      <div className="form-row">
+        <div className="form-field">
+          <label htmlFor="applicationDate">Application date</label>
+          <input type="date" {...fieldProps('applicationDate')} />
+          {errorMessage('applicationDate')}
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="interviewDate">Interview date</label>
+          <input type="date" {...fieldProps('interviewDate')} />
+          {errorMessage('interviewDate')}
+        </div>
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="notes">Notes</label>
+        <textarea rows={5} maxLength={MAX_NOTES_LENGTH} {...fieldProps('notes')} />
+        {errorMessage('notes')}
+      </div>
+
+      <div className="application-form-actions">
         <button type="button" className="button-secondary" onClick={handleCancel}>
           Cancel
         </button>
-        <button type="submit" className="button-primary">
-          Save application
+        <button type="submit" className="button-primary" disabled={submitting}>
+          {submitting ? 'Saving…' : submitLabel}
         </button>
       </div>
     </form>
