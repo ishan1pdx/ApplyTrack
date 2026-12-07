@@ -102,6 +102,7 @@ export default function ApplicationForm({
   }
 
   function handleCancel() {
+    if (submitting) return;
     setValues(startValues);
     setErrors({});
     setTouched({});
@@ -117,6 +118,7 @@ export default function ApplicationForm({
     id: name,
     name,
     value: values[name],
+    disabled: submitting,
     onChange: handleChange,
     onBlur: handleBlur,
     'aria-invalid': Boolean(showError(name)),
@@ -192,7 +194,7 @@ export default function ApplicationForm({
       </div>
 
       <div className="application-form-actions">
-        <button type="button" className="button-secondary" onClick={handleCancel}>
+        <button type="button" className="button-secondary" onClick={handleCancel} disabled={submitting}>
           Cancel
         </button>
         <button type="submit" className="button-primary" disabled={submitting}>
