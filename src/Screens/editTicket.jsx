@@ -1,21 +1,73 @@
 import "../CSS/ticket.css";
 import { useParams, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import ApplicationForm from "../../client/src/components/ApplicationForm";
+import {
+  getApplication,
+  updateApplication,
+} from "../../client/src/api/applications";
 
 function EditTicket() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // Remember which id the result belongs to, so a stale result from a
+  // previous id is never shown while the next one loads.
+  const [loaded, setLoaded] = useState({ id: null, application: null, error: "" });
 
-  // Placeholder values that will eventually come from your database
-  const [company, setCompany] = useState("Northstar");
-  const [jobTitle, setJobTitle] = useState("Software Engineer");
-  const [status, setStatus] = useState("Interview");
-  const [appliedDate, setAppliedDate] = useState("2026-11-02");
-  const [interviewDate, setInterviewDate] = useState("2026-11-12");
-  const [jobLink, setJobLink] = useState("https://example.com");
-  const [notes, setNotes] = useState(
-    "Review React hooks. Prepare questions for the recruiter.",
-  );
+  useEffect(() => {
+    let ignore = false;
+
+    getApplication(id)
+      .then((application) => {
+        if (!ignore) setLoaded({ id, application, error: "" });
+      })
+      .catch((error) => {
+        if (!ignore) setLoaded({ id, application: null, error: error.message });
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
+  const isCurrent = loaded.id === id;
+  const application = isCurrent ? loaded.application : null;
+  const loadError = isCurrent ? loaded.error : "";
+
+  async function handleSave(changes) {
+    await updateApplication(id, changes);
+    navigate(`/ticket/${id}`);
+  }
+
+  let content;
+  if (loadError) {
+    content = (
+      <>
+        <p role="alert">{loadError}</p>
+        <div className="actions">
+          <button
+            className="return-button"
+            onClick={() => navigate("/dashboard")}
+          >
+            Back
+          </button>
+        </div>
+      </>
+    );
+  } else if (!application) {
+    content = <p>Loading application…</p>;
+  } else {
+    content = (
+      <ApplicationForm
+        key={application.id}
+        title="Edit application"
+        submitLabel="Save changes"
+        initialValues={application}
+        onSubmit={handleSave}
+        onCancel={() => navigate(`/ticket/${id}`)}
+      />
+    );
+  }
 
   return (
     <>
@@ -23,92 +75,7 @@ function EditTicket() {
         ApplyTrack
       </header>
 
-      <main className="application-page">
-        <h1 className="company-name">Edit Application</h1>
-
-        <section className="application-details edit-details">
-          <div className="edit-field">
-            <label>Company Name</label>
-            <input
-              type="text"
-              value={company}
-              onChange={(e) => setCompany(e.target.value)}
-            />
-          </div>
-
-          <div className="edit-field">
-            <label>Job Title</label>
-            <input
-              type="text"
-              value={jobTitle}
-              onChange={(e) => setJobTitle(e.target.value)}
-            />
-          </div>
-
-          <div className="edit-field">
-            <label>Status</label>
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="Saved">Saved</option>
-              <option value="Applied">Applied</option>
-              <option value="Interview">Interview</option>
-              <option value="Rejected">Rejected</option>
-              <option value="Offer">Offer</option>
-            </select>
-          </div>
-
-          <div className="edit-field">
-            <label>Applied Date</label>
-            <input
-              type="date"
-              value={appliedDate}
-              onChange={(e) => setAppliedDate(e.target.value)}
-            />
-          </div>
-
-          <div className="edit-field">
-            <label>Interview Date</label>
-            <input
-              type="date"
-              value={interviewDate}
-              onChange={(e) => setInterviewDate(e.target.value)}
-            />
-          </div>
-
-          <div className="edit-field">
-            <label>Job Posting URL</label>
-            <input
-              type="url"
-              value={jobLink}
-              onChange={(e) => setJobLink(e.target.value)}
-            />
-          </div>
-
-          <div className="edit-field">
-            <label>Notes</label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows="5"
-            />
-          </div>
-
-          <div className="actions">
-            <button
-              className="save-button"
-              onClick={() => navigate(`/ticket/${id}`)}
-            >
-              Save
-            </button>
-
-            <button
-              className="edit-button"
-              onClick={() => navigate(`/ticket/${id}`)}
-            >
-              Cancel
-            </button>
-          </div>
-        </section>
-      </main>
+      <main className="application-page">{content}</main>
     </>
   );
 }

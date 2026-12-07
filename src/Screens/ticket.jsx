@@ -1,13 +1,30 @@
 import "../CSS/ticket.css";
 import { useParams, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { deleteApplication } from "../../client/src/api/applications";
 
 function Ticket() {
   const { id } = useParams(); // needed for individual tickets
   const navigate = useNavigate(); // for navigating to edit page
 
-  function Delete() {
-    // put db interaction here
-    navigate("/dashboard");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  async function Delete() {
+    if (deleting) return;
+    if (!window.confirm("Delete this application? This cannot be undone.")) {
+      return;
+    }
+
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteApplication(id);
+      navigate("/dashboard");
+    } catch (error) {
+      setDeleteError(error.message);
+      setDeleting(false);
+    }
   }
 
   return (
@@ -59,10 +76,16 @@ function Ticket() {
               Back
             </button>
 
-            <button className="delete-button" onClick={() => Delete()}>
-              Delete
+            <button
+              className="delete-button"
+              onClick={() => Delete()}
+              disabled={deleting}
+            >
+              {deleting ? "Deleting…" : "Delete"}
             </button>
           </div>
+
+          {deleteError && <p role="alert">{deleteError}</p>}
         </section>
       </main>
       ID passed from the dashboard: {id}
