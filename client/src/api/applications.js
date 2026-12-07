@@ -19,22 +19,41 @@ async function request(path, options = {}) {
       ...options,
       headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
     });
-  } catch {
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
     throw new ApiError('Could not reach the server. Is the backend running?', 0);
   }
 
   // DELETE returns 204 with no body.
   if (response.status === 204) return null;
 
-  const data = await response.json().catch(() => ({}));
+  const data = await response.json().catch((error) => {
+    if (error.name === 'AbortError') throw error;
+    return {};
+  });
   if (!response.ok) {
     throw new ApiError(data.error || 'Something went wrong.', response.status, data.errors);
   }
   return data;
 }
 
-export async function getApplication(id) {
-  const data = await request(`/applications/${encodeURIComponent(id)}`);
+export async function listApplications({ q = '', status = '', signal } = {}) {
+  const query = new URLSearchParams();
+  if (q) query.set('q', q);
+  if (status) query.set('status', status);
+  const suffix = query.size ? `?${query}` : '';
+  const data = await request(`/applications${suffix}`, { signal });
+  if (!Array.isArray(data.applications)) {
+    throw new ApiError('The server returned an invalid applications list.', 0);
+  }
+  return data.applications;
+}
+
+export async function getApplication(id, { signal } = {}) {
+  const data = await request(`/applications/${encodeURIComponent(id)}`, { signal });
+  if (!data.application) {
+    throw new ApiError('The server returned an invalid application.', 0);
+  }
   return data.application;
 }
 
