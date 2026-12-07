@@ -1,8 +1,8 @@
 import "../CSS/dashboard.css";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { listApplications } from "../../client/src/api/applications";
 
-const API_URL = "http://localhost:3001/api";
 const STATUS_OPTIONS = ["Saved", "Applied", "Interviewing", "Offer", "Rejected"];
 
 function formatApplicationDate(date) {
@@ -35,19 +35,10 @@ function Dashboard() {
       setError("");
 
       try {
-        const response = await fetch(`${API_URL}/applications`, {
+        const applications = await listApplications({
           signal: controller.signal,
         });
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || "Could not load applications.");
-        }
-        if (!Array.isArray(result.applications)) {
-          throw new Error("The server returned an invalid applications list.");
-        }
-
-        setApplications(result.applications);
+        setApplications(applications);
       } catch (loadError) {
         if (loadError.name !== "AbortError") {
           setError(loadError.message || "Could not load applications.");
@@ -78,20 +69,12 @@ function Dashboard() {
 
     async function loadFilteredApplications() {
       try {
-        const response = await fetch(
-          `${API_URL}/applications?${queryString}`,
-          { signal: controller.signal },
-        );
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || "Could not search applications.");
-        }
-        if (!Array.isArray(result.applications)) {
-          throw new Error("The server returned an invalid applications list.");
-        }
-
-        setSearchResults(result.applications);
+        const applications = await listApplications({
+          q: searchTerm,
+          status: statusFilter,
+          signal: controller.signal,
+        });
+        setSearchResults(applications);
       } catch (filterLoadError) {
         if (filterLoadError.name !== "AbortError") {
           setFilterError(

@@ -1,8 +1,7 @@
 import "../CSS/ticket.css";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-
-const API_URL = "http://localhost:3001/api";
+import { getApplication, deleteApplication } from "../../client/src/api/applications";
 
 function formatApplicationDate(date) {
   if (!date) return "—";
@@ -21,9 +20,20 @@ function Ticket() {
   const [application, setApplication] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
-  function handleDelete() {
-    navigate("/dashboard");
+  async function handleDelete() {
+    if (deleting || !window.confirm("Delete this application? This cannot be undone.")) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteApplication(id);
+      navigate("/dashboard");
+    } catch (error) {
+      setDeleteError(error.message);
+      setDeleting(false);
+    }
   }
 
   useEffect(() => {
@@ -34,20 +44,8 @@ function Ticket() {
       setError("");
 
       try {
-        const response = await fetch(
-          `${API_URL}/applications/${encodeURIComponent(id)}`,
-          { signal: controller.signal },
-        );
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || "Could not load this application.");
-        }
-        if (!result.application) {
-          throw new Error("The server returned an invalid application.");
-        }
-
-        setApplication(result.application);
+        const application = await getApplication(id, { signal: controller.signal });
+        setApplication(application);
       } catch (loadError) {
         if (loadError.name !== "AbortError") {
           setError(loadError.message || "Could not load this application.");
@@ -124,10 +122,11 @@ function Ticket() {
                   Back
                 </button>
 
-                <button className="delete-button" onClick={handleDelete}>
-                  Delete
+                <button className="delete-button" onClick={handleDelete} disabled={deleting}>
+                  {deleting ? "Deleting…" : "Delete"}
                 </button>
               </div>
+              {deleteError && <p role="alert">{deleteError}</p>}
             </section>
           </>
         )}
