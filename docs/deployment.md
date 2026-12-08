@@ -1,63 +1,57 @@
-# Free deployment with alwaysdata
+# Free deployment with Railway
 
-This deployment keeps React, Express, cookie sessions, and SQLite. The production
-server serves both the built frontend and `/api` from the same HTTPS address.
-The deployment has not yet been performed: an account owner must create the free
-hosting account and provide access. No live URL has been verified.
+The production server serves the React build and API from one HTTPS address.
+SQLite stores accounts, sessions, and applications on an attached volume.
+Deployment is not complete: a Railway account, hosting access, and live checks
+are still required. Use the Free plan and do not upgrade to Hobby.
 
-## Account and release
+## Account and GitHub service
 
-1. Create the Free personal plan at https://www.alwaysdata.com/en/offers/.
-   Choose the free plan, not the paid trial. Select Node.js 24 under Environment > Node.js.
-2. Enable SSH access in the hosting dashboard. Keep passwords and SSH keys private.
-3. On your computer, clone the public repository and build the frontend:
-
-   ```bash
-   git clone https://github.com/ishan1pdx/ApplyTrack.git
-   cd ApplyTrack
-   npm ci
-   npm run build
-   tar --exclude=server/node_modules --exclude=server/data --exclude='*.sqlite*' -czf applytrack-release.tar.gz dist server
-   ```
-
-4. Upload `applytrack-release.tar.gz` through SFTP or SCP using the SSH details
-   shown in your alwaysdata account. Do not upload local `.env` or database files.
-5. In the hosting account's SSH terminal, extract into a new app directory and
-   install server dependencies (replace ACCOUNT with the actual account name):
+1. Sign up at https://railway.com using GitHub. New accounts start with a free
+   trial; check the limits shown in your account. Do not add a paid subscription.
+2. Create a project from `ishan1pdx/ApplyTrack`. Use the repository root, not
+   `server/`, because the build needs both the frontend and backend.
+3. Deploy the reviewed final-preparation branch, or main after PR #8 is reviewed
+   and merged. The older main version does not yet serve the frontend build.
+4. Use the Node.js/Railpack builder with Node 24 (the repository .nvmrc specifies it).
+5. Configure the build command:
 
    ```bash
-   mkdir -p /home/ACCOUNT/applytrack
-   tar -xzf applytrack-release.tar.gz -C /home/ACCOUNT/applytrack
-   cd /home/ACCOUNT/applytrack/server
-   npm ci --omit=dev
-   mkdir -p /home/ACCOUNT/applytrack-data
+   npm ci --include=dev && npm --prefix server ci --omit=dev && npm run build
    ```
 
-Build the frontend locally to keep the hosting account's memory usage low. The
-server dependency installation must run on the host so the SQLite native binary
-matches its OS and Node.js version.
+6. Set the start command to `node server/index.js` and healthcheck to `/api/health`.
+7. Attach the Free plan's persistent volume to the app service at `/data` before
+   registering real accounts. The free volume allowance is currently 0.5 GB.
+   Do not deploy an extra Postgres service; this app already uses SQLite.
 
-## Site configuration
+## Environment and domain
 
-In Web > Sites, add or edit a Node.js site:
-
-| Setting | Value |
+| Variable | Value |
 | --- | --- |
-| Address | ACCOUNT.alwaysdata.net |
-| Command | `node /home/ACCOUNT/applytrack/server/index.js` |
-| Working directory | `/home/ACCOUNT/applytrack` |
-| NODEJS_VERSION | `24` |
-| NODE_ENV | `production` |
-| CLIENT_ORIGIN | `https://ACCOUNT.alwaysdata.net` |
-| DB_PATH | `/home/ACCOUNT/applytrack-data/applytrack.sqlite` |
+| NODE_ENV | production |
+| HOST | 0.0.0.0 |
+| DB_PATH | /data/applytrack.sqlite |
+| CLIENT_ORIGIN | https://YOUR-ASSIGNED-DOMAIN.up.railway.app |
 
-Use the host/port assigned by the hosting dashboard. The app reads HOST, then IP,
-and PORT from the environment. Set HOST to the address shown by the dashboard if
-neither HOST nor IP is supplied. Enable redirection from HTTP to HTTPS. Production
-session cookies require HTTPS. No VITE_API_URL is needed for this same-origin setup.
+Use Railway's assigned PORT. Generate a public domain in the service's networking
+settings, then set CLIENT_ORIGIN to that exact HTTPS origin and redeploy. Leave
+VITE_API_URL unset: production uses `/api` on the same origin. Enable Free-plan
+sleeping/serverless mode if the dashboard requires selecting it. Keep one app
+instance attached to the volume. Do not remove the volume during redeployment.
 
-Keep the database directory outside release directories. Do not remove it when
-uploading a new build. Run one application instance against this SQLite file.
+The app creates the database schema at startup, when the volume is mounted.
+Do not initialize a database in the build or pre-deploy step, where the volume
+is unavailable.
+
+## Free-plan limits
+
+Railway's live pricing and Free-plan pages checked December 8, 2026 list $0/month,
+$5 of monthly resource credits, no credit card, and 0.5 GB volume storage. Older
+indexed documentation may still mention $1. Confirm the allowance displayed in
+your account. Free services sleep when idle; if resource credits run out they
+stop until the next cycle or an upgrade. Do not upgrade without deciding to pay.
+A public URL must remain available through grading, so monitor remaining credit.
 
 ## Acceptance checks
 
@@ -66,18 +60,17 @@ uploading a new build. Run one application instance against this SQLite file.
 - Refresh a details URL directly, including `/ticket/ID/edit`.
 - Log out and verify private routes redirect to login.
 - Register a second account and verify it cannot access the first account's records.
-- Restart the site and verify both accounts and saved applications still exist.
-- Check desktop and narrow mobile layouts, browser console errors, and failed saves.
-- Copy the verified live URL to the README and each student's journal before submission.
+- Restart the service and verify accounts and saved applications remain.
+- Check desktop and phone layouts, browser errors, and failed saves.
+- Add the verified live URL to the README and each student's journal.
 
-## Sources and limitations
+## Sources and alternative
 
-The free personal plan is advertised as 1 GB disk, 256 MB RAM, and one-quarter CPU.
-It uses an alwaysdata.net address and has inactivity rules. Check current limits
-and keep the account active through grading. No paid resources are required by
-this configuration.
+- Free plan: https://docs.railway.com/pricing/free-plan
+- Pricing: https://railway.com/pricing
+- Persistent volumes: https://docs.railway.com/volumes
+- Node.js: https://docs.railway.com/guides/node
 
-- Free plan: https://www.alwaysdata.com/en/offers/
-- Node.js setup: https://help.alwaysdata.com/en/docs/web-hosting/languages/nodejs/configuration/
-- Site setup: https://help.alwaysdata.com/en/docs/web-hosting/sites/add-a-site/
-- Free account inactivity: https://help.alwaysdata.com/en/docs/admin-billing/profile/suspension/
+alwaysdata remains a free alternative that supports Node and persistent storage:
+https://www.alwaysdata.com/en/offers/ and
+https://help.alwaysdata.com/en/docs/web-hosting/languages/nodejs/configuration/.

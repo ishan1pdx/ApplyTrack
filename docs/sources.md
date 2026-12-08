@@ -27,6 +27,10 @@ list cannot establish a complete personal source history.
 
 ## Hosting and packaging
 
+- Railway Free plan: https://docs.railway.com/pricing/free-plan
+- Railway pricing: https://railway.com/pricing
+- Railway persistent volumes: https://docs.railway.com/volumes
+
 - alwaysdata Free personal plan: https://www.alwaysdata.com/en/offers/
 - alwaysdata Node.js setup: https://help.alwaysdata.com/en/docs/web-hosting/languages/nodejs/configuration/
 - alwaysdata site configuration: https://help.alwaysdata.com/en/docs/web-hosting/sites/add-a-site/
