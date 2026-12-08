@@ -2,7 +2,6 @@
 // validates again; these only give faster feedback.
 export const MAX_EMAIL_LENGTH = 254;
 export const MIN_PASSWORD_LENGTH = 8;
-// bcrypt only uses the first 72 bytes of a password.
 export const MAX_PASSWORD_LENGTH = 72;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

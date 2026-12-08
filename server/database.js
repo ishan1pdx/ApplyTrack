@@ -20,6 +20,23 @@ function openDatabase(filename = process.env.DB_PATH || path.join(__dirname, 'da
       updatedAt TEXT NOT NULL
     )
   `);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE,
+      passwordHash TEXT NOT NULL,
+      salt TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      tokenHash TEXT PRIMARY KEY,
+      userId INTEGER NOT NULL REFERENCES users(id),
+      expiresAt INTEGER NOT NULL
+    );
+  `);
+  if (!db.prepare('PRAGMA table_info(applications)').all().some((column) => column.name === 'userId')) {
+    db.exec('ALTER TABLE applications ADD COLUMN userId INTEGER REFERENCES users(id)');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS applications_user ON applications(userId, id)');
   return db;
 }
 

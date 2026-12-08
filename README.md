@@ -8,7 +8,8 @@ A job application tracker for CS 465 Full Stack Web Development.
 - Abhi Akkal
 
 ## Project structure
-- client/ — React frontend
+- src/ — React screens and styles
+- client/src/ — Shared React components and API clients
 - server/ — Express backend
 
 ## Run the backend
@@ -45,12 +46,27 @@ The backend supports SQLite persistence and application create, list, details,
 update, and delete routes, including validation and local frontend CORS.
 See [the API guide](docs/api.md) for fields, responses, setup, and frontend examples.
 
-The React screens and validated form are in the repo; connecting them is ongoing.
-React currently runs from the repository root. The planned move to `client/`
-is separate from the backend work.
+The React screens use the application API, including search and status filters.
+Registration and login use persistent cookie sessions. Each account can access
+only its own applications. Existing records created before accounts were added
+stay in the database without an owner and are hidden from all accounts.
 
-This milestone uses a shared local application list. Authentication and per-user
-access are still required before deploying a private tracker.
+## Run the frontend
+
+From the repository root, in a second terminal:
+
+```bash
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173 and create an account. Keep both frontend and backend
+running. Use the same hostname for both (localhost or 127.0.0.1) so cookies work.
+To use another API address, set `VITE_API_URL` before starting or building Vite,
+for example `https://example.com/api`. Set the backend's `CLIENT_ORIGIN` to the
+exact frontend origin. Production uses secure cookies when `NODE_ENV=production`
+and needs HTTPS. Deploy the frontend and API on the same site so SameSite=Lax
+cookies work. Hosting and the final browser demo still need to be verified.
 
 Run backend checks from `server/` with `npm test`.
 

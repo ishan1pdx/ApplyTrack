@@ -12,11 +12,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, options = {}) {
+export async function request(path, options = {}) {
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...options,
+      credentials: 'include',
       headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
     });
   } catch (error) {
