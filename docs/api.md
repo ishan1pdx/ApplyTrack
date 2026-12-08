@@ -1,9 +1,9 @@
 # Application API
 
-The backend runs at `http://localhost:3001`. This milestone supports local
-frontend integration with one shared application list. Login, sessions, and
-per-user records are the next milestone. Do not deploy this version as a private
-multi-user tracker. CORS is a browser integration setting, not access control.
+The backend runs at `http://localhost:3001`. Application routes require a session
+cookie and return only the signed-in account's records. Passwords use salted
+scrypt hashes; sessions store hashes of random tokens in SQLite and expire after
+seven days. Login rotates the current session and logout invalidates it.
 
 ## Setup
 
@@ -27,6 +27,31 @@ Optional environment variables:
 | `HOST` | `127.0.0.1` | Local development binding |
 | `DB_PATH` | `server/data/applytrack.sqlite` | SQLite file; relative overrides resolve from the working directory |
 | `CLIENT_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser frontend origins |
+
+## Authentication
+
+| Method | Route | Response |
+| --- | --- | --- |
+| POST | `/api/auth/register` | `201`, `{ "user": { "id": 1, "email": "user@example.com" } }`, starts session |
+| POST | `/api/auth/login` | `200`, same user response, starts session |
+| GET | `/api/auth/me` | `200`, current user; `401` without a valid session |
+| POST | `/api/auth/logout` | `204`, invalidates session and clears cookie |
+
+Register and login accept `{ "email": "user@example.com", "password": "your-password" }`.
+Emails are trimmed and case normalized. Passwords must have at least 8 characters
+and at most 72 UTF-8 bytes. Invalid fields return 400 with field errors, duplicate
+emails return 409, and incorrect credentials return 401. Authentication attempts
+are limited to 30 per IP per 15 minutes per backend process; excess attempts return
+429 with Retry-After. The current session uses an HttpOnly, SameSite=Lax cookie,
+with Secure enabled in production (`NODE_ENV=production`). No passwords or session
+tokens are returned in JSON.
+
+Browser requests must use `credentials: 'include'`. CORS allows credentials only
+for the configured frontend origins, and mutations from other browser origins
+return 403. For production, use HTTPS and frontend/API hosts on the same site.
+Use the same hostname for both local services. Cookie sessions survive backend
+restarts. Old applications without an owner are preserved but cannot be accessed
+through the API; they are never assigned to the first person who registers.
 
 ## Routes
 
@@ -72,12 +97,13 @@ and `Interviewing` instead of `Interview` in requests.
 ```js
 const API = 'http://localhost:3001/api';
 
-const listResponse = await fetch(`${API}/applications`);
+const listResponse = await fetch(`${API}/applications`, { credentials: 'include' });
 if (!listResponse.ok) throw new Error('Could not load applications.');
 const { applications } = await listResponse.json();
 
 const saveResponse = await fetch(`${API}/applications`, {
   method: 'POST',
+  credentials: 'include',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
     company: 'Cedar Labs',
@@ -126,5 +152,5 @@ npm run dev
 
 Check create, list, details, edit, and delete in the browser after connecting the
 frontend. Refresh and restart the backend to confirm saved records persist.
-Authentication will add a session requirement to these routes before deployment;
-the application field names and success response shapes will remain the same.
+Also check registration, login, logout, refresh, and isolation between two accounts.
+Application routes return 401 without a session and 404 for another account’s ID.

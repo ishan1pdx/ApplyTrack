@@ -3,21 +3,21 @@ const { STATUS_OPTIONS, validateApplication } = require('../validation');
 
 function applicationRoutes(db) {
   const router = express.Router();
-  const find = db.prepare('SELECT * FROM applications WHERE id = ?');
+  const find = db.prepare('SELECT * FROM applications WHERE id = ? AND userId = ?');
   const insert = db.prepare(`
     INSERT INTO applications
-      (company, jobTitle, status, postingUrl, applicationDate, interviewDate, notes, createdAt, updatedAt)
-    VALUES (@company, @jobTitle, @status, @postingUrl, @applicationDate, @interviewDate, @notes, @createdAt, @updatedAt)
+      (userId, company, jobTitle, status, postingUrl, applicationDate, interviewDate, notes, createdAt, updatedAt)
+    VALUES (@userId, @company, @jobTitle, @status, @postingUrl, @applicationDate, @interviewDate, @notes, @createdAt, @updatedAt)
   `);
   const update = db.prepare(`
     UPDATE applications SET company=@company, jobTitle=@jobTitle, status=@status,
       postingUrl=@postingUrl, applicationDate=@applicationDate, interviewDate=@interviewDate,
-      notes=@notes, updatedAt=@updatedAt WHERE id=@id
+      notes=@notes, updatedAt=@updatedAt WHERE id=@id AND userId=@userId
   `);
-  const remove = db.prepare('DELETE FROM applications WHERE id = ?');
+  const remove = db.prepare('DELETE FROM applications WHERE id = ? AND userId = ?');
   const list = db.prepare(`
     SELECT * FROM applications
-    WHERE (@status = '' OR status = @status)
+    WHERE userId = @userId AND (@status = '' OR status = @status)
       AND (instr(lower(company), lower(@q)) > 0 OR instr(lower(jobTitle), lower(@q)) > 0)
     ORDER BY id DESC
   `);
@@ -30,15 +30,15 @@ function applicationRoutes(db) {
         || (status && !STATUS_OPTIONS.includes(status))) {
       return res.status(400).json({ error: 'Use a search string of at most 100 characters and a valid status.' });
     }
-    return res.json({ applications: list.all({ q: q.trim(), status }) });
+    return res.json({ applications: list.all({ userId: req.user.id, q: q.trim(), status }) });
   });
 
   router.post('/', (req, res) => {
     const { errors, values } = validateApplication(req.body);
     if (Object.keys(errors).length) return res.status(400).json({ error: 'Validation failed.', errors });
     const now = new Date().toISOString();
-    const result = insert.run({ ...values, createdAt: now, updatedAt: now });
-    const application = find.get(Number(result.lastInsertRowid));
+    const result = insert.run({ userId: req.user.id, ...values, createdAt: now, updatedAt: now });
+    const application = find.get(Number(result.lastInsertRowid), req.user.id);
     return res.status(201).location(`/api/applications/${application.id}`).json({ application });
   });
 
@@ -46,7 +46,7 @@ function applicationRoutes(db) {
     if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
       return res.status(400).json({ error: 'Application ID must be a positive integer.' });
     }
-    const application = find.get(Number(id));
+    const application = find.get(Number(id), req.user.id);
     if (!application) return res.status(404).json({ error: 'Application not found.' });
     res.locals.application = application;
     return next();
@@ -58,12 +58,12 @@ function applicationRoutes(db) {
     const { errors, values } = validateApplication(req.body, res.locals.application);
     if (Object.keys(errors).length) return res.status(400).json({ error: 'Validation failed.', errors });
     const id = res.locals.application.id;
-    update.run({ ...values, id, updatedAt: new Date().toISOString() });
-    return res.json({ application: find.get(id) });
+    update.run({ userId: req.user.id, ...values, id, updatedAt: new Date().toISOString() });
+    return res.json({ application: find.get(id, req.user.id) });
   });
 
   router.delete('/:id', (req, res) => {
-    remove.run(res.locals.application.id);
+    remove.run(res.locals.application.id, req.user.id);
     return res.status(204).end();
   });
   return router;

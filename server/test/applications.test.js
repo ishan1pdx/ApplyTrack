@@ -16,15 +16,20 @@ async function setup(t, filename = ':memory:') {
     db.close();
   });
   const base = `http://127.0.0.1:${server.address().port}`;
+  const registered = await fetch(base + '/api/auth/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'tester@example.com', password: 'test-password' }),
+  });
+  const cookie = registered.headers.get('set-cookie').split(';')[0];
   async function request(route, method = 'GET', body, headers = {}) {
     const response = await fetch(base + route, {
       method,
-      headers: { 'Content-Type': 'application/json', ...headers },
+      headers: { 'Content-Type': 'application/json', Cookie: cookie, ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { response, data: response.status === 204 ? null : await response.json() };
   }
-  return { db, base, request };
+  return { db, base, request, cookie };
 }
 
 const valid = { company: 'Cedar Labs', jobTitle: 'Developer', status: 'Applied' };
@@ -101,7 +106,7 @@ test('list supports combined search and status, newest first, with literal searc
 });
 
 test('bad IDs, missing records, malformed JSON, and unknown routes return JSON errors', async (t) => {
-  const { request, base } = await setup(t);
+  const { request, base, cookie } = await setup(t);
   for (const id of ['0', '-1', 'abc', '1.5', '9007199254740992']) {
     assert.equal((await request(`/api/applications/${id}`)).response.status, 400);
   }
@@ -109,7 +114,7 @@ test('bad IDs, missing records, malformed JSON, and unknown routes return JSON e
   assert.equal((await request('/api/applications/999', 'DELETE')).response.status, 404);
   assert.equal((await request('/api/missing')).response.status, 404);
   const malformed = await fetch(`${base}/api/applications`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{broken',
+    method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: '{broken',
   });
   assert.equal(malformed.status, 400);
   assert.equal((await malformed.json()).error, 'Request body must be valid JSON.');
