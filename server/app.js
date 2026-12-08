@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('node:path');
 const createAuth = require('./auth');
 const applicationRoutes = require('./routes/applications');
 
@@ -7,6 +8,7 @@ function createApp(db, options = {}) {
   const app = express();
   const origins = options.origins || (process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
     .split(',').map((origin) => origin.trim()).filter(Boolean);
+
 
   app.use(cors({ origin: origins, credentials: true }));
   app.use((req, res, next) => {
@@ -27,6 +29,15 @@ function createApp(db, options = {}) {
     res.set('Cache-Control', 'no-store');
     next();
   }, applicationRoutes(db));
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Route not found.' }));
+  if (options.frontendDirectory) {
+    const directory = path.resolve(options.frontendDirectory);
+    app.use(express.static(directory));
+    app.get('/{*page}', (req, res, next) => {
+      if (path.extname(req.path) || !req.accepts('html')) return next();
+      return res.sendFile(path.join(directory, 'index.html'));
+    });
+  }
   app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
   app.use((error, req, res, _next) => {
     if (error.type === 'entity.parse.failed') {

@@ -74,3 +74,13 @@ Run backend checks from `server/` with `npm test`.
 - Express: https://expressjs.com/
 - better-sqlite3: https://github.com/WiseLibs/better-sqlite3
 - cors: https://github.com/expressjs/cors
+
+## Deployment and submission
+
+The production server serves the React build and API from one origin. Follow
+[the free deployment guide](docs/deployment.md). No public deployment URL has yet
+been verified. Add the live URL here after deployment and acceptance testing.
+
+See [the submission checklist](docs/submission-checklist.md) for remaining journal,
+review, and contribution evidence, and [the source list](docs/sources.md) for the
+libraries and documentation used. Each student should add their own actual sources.

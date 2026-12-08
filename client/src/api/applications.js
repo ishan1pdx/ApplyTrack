@@ -1,5 +1,5 @@
 // Small wrapper around the backend application routes described in docs/api.md.
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:3001/api');
 
 // Error thrown for any failed request. fieldErrors holds the server's
 // per-field validation messages (e.g. { company: 'company is required.' }).
