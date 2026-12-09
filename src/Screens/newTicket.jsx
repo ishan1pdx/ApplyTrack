@@ -15,12 +15,12 @@ function NewTicket() {
   }
 
   return (
-    <div className="app-container">
-      <header className="navbar" onClick={() => navigate("/dashboard")}>
-        ApplyTrack
-      </header>
+    <main className="page page-narrow">
+      <button className="back-link" onClick={() => navigate("/dashboard")}>
+        ← All applications
+      </button>
 
-      <main className="application-container">
+      <div className="card form-card">
         <ApplicationForm
           title="Add application"
           submitLabel="Save application"
@@ -28,8 +28,8 @@ function NewTicket() {
           onSubmit={handleSave}
           onCancel={() => navigate("/dashboard")}
         />
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 

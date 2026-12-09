@@ -6,7 +6,18 @@ import EditTicket from "./Screens/editTicket";
 import Login from "./Screens/login";
 import Register from "./Screens/register";
 import "./CSS/App.css";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Link } from "react-router-dom";
+
+function NotFound() {
+  return (
+    <main className="not-found">
+      <h1 className="page-title">Page not found</h1>
+      <p>
+        <Link to="/dashboard">Back to my applications</Link>
+      </p>
+    </main>
+  );
+}
 
 function App() {
   return (
@@ -20,7 +31,7 @@ function App() {
       </Route>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="*" element={<h1>Page Not Found &#128546;</h1>} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
