@@ -1,4 +1,4 @@
-import "../CSS/ticket.css";
+import "../CSS/newTicket.css";
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import ApplicationForm from "../../client/src/components/ApplicationForm";
@@ -42,41 +42,37 @@ function EditTicket() {
   let content;
   if (loadError) {
     content = (
-      <>
-        <p role="alert">{loadError}</p>
-        <div className="actions">
-          <button
-            className="return-button"
-            onClick={() => navigate("/dashboard")}
-          >
-            Back
-          </button>
-        </div>
-      </>
+      <p className="alert alert-error" role="alert">
+        {loadError}
+      </p>
     );
   } else if (!application) {
-    content = <p>Loading application…</p>;
+    content = <div className="card page-status">Loading application…</div>;
   } else {
     content = (
-      <ApplicationForm
-        key={application.id}
-        title="Edit application"
-        submitLabel="Save changes"
-        initialValues={application}
-        onSubmit={handleSave}
-        onCancel={() => navigate(`/ticket/${id}`)}
-      />
+      <div className="card form-card">
+        <ApplicationForm
+          key={application.id}
+          title="Edit application"
+          submitLabel="Save changes"
+          initialValues={application}
+          onSubmit={handleSave}
+          onCancel={() => navigate(`/ticket/${id}`)}
+        />
+      </div>
     );
   }
 
   return (
-    <>
-      <header className="navbar" onClick={() => navigate("/dashboard")}>
-        ApplyTrack
-      </header>
-
-      <main className="application-page">{content}</main>
-    </>
+    <main className="page page-narrow">
+      <button
+        className="back-link"
+        onClick={() => navigate(loadError ? "/dashboard" : `/ticket/${id}`)}
+      >
+        {loadError ? "← All applications" : "← Back to application"}
+      </button>
+      {content}
+    </main>
   );
 }
 

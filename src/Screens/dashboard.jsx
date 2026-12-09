@@ -2,8 +2,18 @@ import "../CSS/dashboard.css";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { listApplications } from "../../client/src/api/applications";
+import StatusPill from "../../client/src/components/StatusPill";
 
 const STATUS_OPTIONS = ["Saved", "Applied", "Interviewing", "Offer", "Rejected"];
+
+// Summary cards along the top. Clicking a status card filters the table.
+const STAT_CARDS = [
+  { label: "Total", status: "" },
+  { label: "Saved", status: "Saved" },
+  { label: "Applied", status: "Applied" },
+  { label: "Interviewing", status: "Interviewing" },
+  { label: "Offers", status: "Offer" },
+];
 
 function formatApplicationDate(date) {
   if (!date) return "—";
@@ -14,6 +24,23 @@ function formatApplicationDate(date) {
     day: "numeric",
     year: "numeric",
   }).format(new Date(year, month - 1, day));
+}
+
+function PlusIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    </svg>
+  );
 }
 
 function Dashboard() {
@@ -97,16 +124,31 @@ function Dashboard() {
     setFilterError("");
   }
 
-  function handleStatusChange(event) {
-    setStatusFilter(event.target.value);
+  function selectStatus(status) {
+    setStatusFilter(status);
     setSearchResults(null);
     setFilterError("");
+  }
+
+  function handleStatusChange(event) {
+    selectStatus(event.target.value);
   }
 
   function retryLoading() {
     setError("");
     setFilterError("");
     setReloadKey((key) => key + 1);
+  }
+
+  function openApplication(id) {
+    navigate(`/ticket/${id}`);
+  }
+
+  function handleRowKeyDown(event, id) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openApplication(id);
+    }
   }
 
   const statusCounts = applications.reduce((counts, application) => {
@@ -121,40 +163,58 @@ function Dashboard() {
     !filterError;
   const displayedApplications = searchResults ?? applications;
 
+  function tableMessage(content, props = {}) {
+    return (
+      <tr className="table-message-row">
+        <td colSpan="3" {...props}>
+          {content}
+        </td>
+      </tr>
+    );
+  }
+
   return (
-    <>
-      <header className="navbar" onClick={() => navigate("/dashboard")}>
-        ApplyTrack
-      </header>
+    <main className="page">
+      <div className="page-header">
+        <h1 className="page-title">My applications</h1>
+        <button className="btn btn-primary" onClick={() => navigate("/newTicket")}>
+          <PlusIcon />
+          Add application
+        </button>
+      </div>
 
-      <main>
-        <div className="page-header">
-          <h1>My applications</h1>
-          <button className="add-button" onClick={() => navigate("/newTicket")}>
-            + Add Application
-          </button>
-        </div>
+      <section className="stats" aria-label="Application counts">
+        {STAT_CARDS.map(({ label, status }) => {
+          const count = status ? statusCounts[status] || 0 : applications.length;
+          const isActive = statusFilter === status;
+          return (
+            <button
+              key={label}
+              type="button"
+              className={`stat${isActive ? " is-active" : ""}`}
+              aria-pressed={isActive}
+              onClick={() => selectStatus(status)}
+            >
+              <span className="stat-value">{countText(count)}</span>
+              <span className="stat-label">{label}</span>
+            </button>
+          );
+        })}
+      </section>
 
-        <section className="stats">
-          <div className="stat">{countText(applications.length)} total</div>
-          <div className="stat">
-            {countText(statusCounts.Applied || 0)} applied
-          </div>
-          <div className="stat">
-            {countText(statusCounts.Interviewing || 0)} interviewed
-          </div>
-          <div className="stat">{countText(statusCounts.Saved || 0)} saved</div>
-        </section>
-
+      <div className="card table-card">
         <section className="filters">
-          <input
-            type="text"
-            placeholder="Search company or role..."
-            aria-label="Search company or role"
-            maxLength={100}
-            value={search}
-            onChange={handleSearchChange}
-          />
+          <div className="search-field">
+            <SearchIcon />
+            <input
+              type="text"
+              placeholder="Search company or role..."
+              aria-label="Search company or role"
+              maxLength={100}
+              value={search}
+              onChange={handleSearchChange}
+            />
+          </div>
 
           <select
             aria-label="Filter by status"
@@ -170,67 +230,72 @@ function Dashboard() {
           </select>
         </section>
 
-        <table>
-          <thead>
-            <tr>
-              <th>Company / role</th>
-              <th>Status</th>
-              <th>Applied</th>
-            </tr>
-          </thead>
+        <div className="table-scroll">
+          <table className="applications-table">
+            <thead>
+              <tr>
+                <th>Company / role</th>
+                <th>Status</th>
+                <th>Applied</th>
+              </tr>
+            </thead>
 
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan="3">Loading applications...</td>
-              </tr>
-            ) : error ? (
-              <tr>
-                <td colSpan="3" role="alert">
-                  {error}{" "}
-                  <button onClick={retryLoading}>Retry</button>
-                </td>
-              </tr>
-            ) : filterError ? (
-              <tr>
-                <td colSpan="3" role="alert">
-                  {filterError}{" "}
-                  <button onClick={retryLoading}>Retry</button>
-                </td>
-              </tr>
-            ) : isFiltering ? (
-              <tr>
-                <td colSpan="3" role="status">
-                  Searching applications...
-                </td>
-              </tr>
-            ) : displayedApplications.length ? (
-              displayedApplications.map((application) => (
-                <tr
-                  key={application.id}
-                  onClick={() => navigate(`/ticket/${application.id}`)}
-                  className="clickable-row"
-                >
-                  <td>
-                    {application.company} · {application.jobTitle}
-                  </td>
-                  <td>{application.status}</td>
-                  <td>{formatApplicationDate(application.applicationDate)}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="3">
-                  {applications.length
-                    ? "No applications match your search or status."
-                    : "No applications yet. Add one to get started."}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </main>
-    </>
+            <tbody>
+              {isLoading ? (
+                tableMessage("Loading applications...")
+              ) : error ? (
+                tableMessage(
+                  <span className="table-error">
+                    {error}
+                    <button className="btn btn-secondary btn-small" onClick={retryLoading}>
+                      Retry
+                    </button>
+                  </span>,
+                  { role: "alert" },
+                )
+              ) : filterError ? (
+                tableMessage(
+                  <span className="table-error">
+                    {filterError}
+                    <button className="btn btn-secondary btn-small" onClick={retryLoading}>
+                      Retry
+                    </button>
+                  </span>,
+                  { role: "alert" },
+                )
+              ) : isFiltering ? (
+                tableMessage("Searching applications...", { role: "status" })
+              ) : displayedApplications.length ? (
+                displayedApplications.map((application) => (
+                  <tr
+                    key={application.id}
+                    onClick={() => openApplication(application.id)}
+                    onKeyDown={(event) => handleRowKeyDown(event, application.id)}
+                    tabIndex={0}
+                    className="clickable-row"
+                  >
+                    <td>
+                      <span className="company">{application.company}</span>
+                      <span className="role">{application.jobTitle}</span>
+                    </td>
+                    <td>
+                      <StatusPill status={application.status} />
+                    </td>
+                    <td className="date-cell">
+                      {formatApplicationDate(application.applicationDate)}
+                    </td>
+                  </tr>
+                ))
+              ) : applications.length ? (
+                tableMessage("No applications match your search or status.")
+              ) : (
+                tableMessage("No applications yet. Add one to get started.")
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
   );
 }
 

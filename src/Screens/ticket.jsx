@@ -2,6 +2,7 @@ import "../CSS/ticket.css";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getApplication, deleteApplication } from "../../client/src/api/applications";
+import StatusPill from "../../client/src/components/StatusPill";
 
 function formatApplicationDate(date) {
   if (!date) return "—";
@@ -62,76 +63,87 @@ function Ticket() {
   }, [id]);
 
   return (
-    <>
-      <header className="navbar" onClick={() => navigate("/dashboard")}>
-        ApplyTrack
-      </header>
-      <main className="application-page">
-        {isLoading ? (
-          <p>Loading application...</p>
-        ) : error ? (
-          <p role="alert">{error}</p>
-        ) : (
-          <>
-            <h1 className="company-name">{application.company}</h1>
+    <main className="page page-narrow">
+      <button className="back-link" onClick={() => navigate("/dashboard")}>
+        ← All applications
+      </button>
 
-            <section className="application-details">
-              <h2 className="job-title">{application.jobTitle}</h2>
+      {isLoading ? (
+        <div className="card page-status">Loading application...</div>
+      ) : error ? (
+        <p className="alert alert-error" role="alert">{error}</p>
+      ) : (
+        <article className="card detail-card">
+          <header className="detail-header">
+            <div className="detail-heading">
+              <h1 className="job-title">{application.jobTitle}</h1>
+              <p className="company-name">{application.company}</p>
+            </div>
+            <StatusPill status={application.status} />
+          </header>
 
-              <div className="status">{application.status}</div>
+          <dl className="detail-grid">
+            <div className="detail-item">
+              <dt>Applied</dt>
+              <dd>
+                {formatApplicationDate(application.applicationDate)}
+              </dd>
+            </div>
+            <div className="detail-item">
+              <dt>Interview</dt>
+              <dd>
+                {formatApplicationDate(application.interviewDate)}
+              </dd>
+            </div>
+            <div className="detail-item">
+              <dt>Job posting</dt>
+              <dd>
+                {application.postingUrl ? (
+                  <a
+                    className="job-link"
+                    href={application.postingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View posting
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
+          </dl>
 
-              <div className="dates">
-                <span>
-                  Applied: {formatApplicationDate(application.applicationDate)}
-                </span>
-                <span>
-                  Interview: {formatApplicationDate(application.interviewDate)}
-                </span>
-              </div>
+          <section className="notes">
+            <h3>Notes</h3>
+            <p className={application.notes ? "" : "notes-empty"}>
+              {application.notes || "No notes added."}
+            </p>
+          </section>
 
-              {application.postingUrl && (
-                <a
-                  className="job-link"
-                  href={application.postingUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open job posting
-                </a>
-              )}
+          <div className="actions">
+            <button
+              className="btn btn-primary"
+              onClick={() => navigate(`/ticket/${id}/edit`)}
+            >
+              Edit
+            </button>
 
-              <div className="notes">
-                <div>
-                  <b>Notes</b>
-                </div>
-                <p>{application.notes || "No notes added."}</p>
-              </div>
+            <button
+              className="btn btn-secondary"
+              onClick={() => navigate("/dashboard")}
+            >
+              Back
+            </button>
 
-              <div className="actions">
-                <button
-                  className="edit-button"
-                  onClick={() => navigate(`/ticket/${id}/edit`)}
-                >
-                  Edit
-                </button>
-
-                <button
-                  className="return-button"
-                  onClick={() => navigate("/dashboard")}
-                >
-                  Back
-                </button>
-
-                <button className="delete-button" onClick={handleDelete} disabled={deleting}>
-                  {deleting ? "Deleting…" : "Delete"}
-                </button>
-              </div>
-              {deleteError && <p role="alert">{deleteError}</p>}
-            </section>
-          </>
-        )}
-      </main>
-    </>
+            <button className="btn btn-danger delete-button" onClick={handleDelete} disabled={deleting}>
+              {deleting ? "Deleting…" : "Delete"}
+            </button>
+          </div>
+          {deleteError && <p className="alert alert-error delete-error" role="alert">{deleteError}</p>}
+        </article>
+      )}
+    </main>
   );
 }
 

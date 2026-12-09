@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import AuthForm from "../../client/src/components/AuthForm";
+import AuthLayout from "../../client/src/components/AuthLayout";
 import { register } from "../../client/src/api/auth";
-import "../CSS/ticket.css";
 
 function Register() {
   const navigate = useNavigate();
@@ -13,12 +13,9 @@ function Register() {
   }
 
   return (
-    <div className="app-container">
-      <header className="navbar">ApplyTrack</header>
-      <main className="application-container">
-        <AuthForm mode="register" onSubmit={handleRegister} />
-      </main>
-    </div>
+    <AuthLayout>
+      <AuthForm mode="register" onSubmit={handleRegister} />
+    </AuthLayout>
   );
 }
 

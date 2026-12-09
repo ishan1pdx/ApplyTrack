@@ -1,174 +1,241 @@
-* {
-  box-sizing: border-box;
-}
+/* Dashboard: counts, search/filter bar and applications table. */
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  color: #344256;
-  background-color: #f5f7f9;
-}
-
-/* Header */
-header {
-  background-color: #1c293e;
-  color: white;
-  padding: 8px 14px;
-  font-size: 26px;
-}
-
-/* Main content */
-main {
-  padding: 10px 30px 30px;
-  background-color: white;
-  max-width: 1100px;
-  margin: auto;
-}
-
-/* Page title */
 .page-header {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
 }
 
-h1 {
-  font-size: 28px;
-  font-weight: normal;
-  margin: 0;
-}
-
-/* Add application button */
-.add-button {
-  background-color: #478387;
-  color: white;
-  border: none;
-  padding: 8px 12px;
-  font-size: 20px;
-  cursor: pointer;
-  min-width: 248px;
-  text-align: left;
-}
-
-.add-button:hover {
-  background-color: #386d70;
-}
-
-/* Application statistics */
+/* Counts: one strip, each cell filters the table when clicked */
 .stats {
-  display: flex;
-  justify-content: space-between;
-  background-color: #e4f0ef;
-  padding: 8px 10px;
-  margin-bottom: 22px;
-  font-size: 24px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  overflow: hidden;
 }
 
 .stat {
-  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px 18px;
+  border: none;
+  border-left: 1px solid var(--border);
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
 }
 
-/* Search and filter */
+.stat:first-child {
+  border-left: none;
+}
+
+.stat:hover {
+  background-color: var(--surface-2);
+}
+
+.stat.is-active {
+  border-bottom-color: var(--brand);
+  background-color: var(--brand-soft);
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Table card + toolbar */
+.table-card {
+  overflow: hidden;
+}
+
 .filters {
   display: flex;
-  gap: 16px;
-  margin-bottom: 30px;
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 1px solid var(--border);
 }
 
-.filters input,
-.filters select {
-  background-color: #f3f5f8;
-  border: none;
-  padding: 12px 10px;
-  font-size: 20px;
-  color: #344256;
-}
-
-.filters input {
+.search-field {
+  position: relative;
   flex: 3;
   min-width: 0;
 }
 
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.filters input,
 .filters select {
-  flex: 2;
-}
-
-/* Applications table */
-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 20px;
-  border: 1px solid #d5dce3;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
 }
 
-th {
-  background-color: #478387;
-  color: white;
-  text-align: left;
-  padding: 10px;
-  font-weight: bold;
+.filters input {
+  padding-left: 36px;
 }
 
-td {
-  padding: 10px;
-}
-
-tbody tr:nth-child(even) {
-  background-color: #e9eef3;
-}
-
-tbody tr:nth-child(odd) {
-  background-color: white;
-}
-
-tbody tr {
+.filters select {
+  flex: 1;
+  min-width: 160px;
   cursor: pointer;
 }
 
-tbody tr:hover {
-  background-color: #f0f0f0;
+.filters input:focus,
+.filters select:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-ring);
+}
+
+/* Applications table */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.applications-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.applications-table th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.applications-table th:nth-child(2) {
+  width: 22%;
+}
+
+.applications-table th:nth-child(3) {
+  width: 18%;
+}
+
+.applications-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.applications-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.clickable-row:hover {
+  background-color: var(--surface-2);
+}
+
+.clickable-row:focus-visible {
+  outline: none;
+  background-color: var(--brand-soft);
+}
+
+.applications-table .company {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.applications-table .role {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.date-cell {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Loading, error and empty rows */
+.table-message-row td {
+  padding: 32px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.table-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--danger-dark);
 }
 
 /* Responsive layout */
-@media (max-width: 600px) {
-  main {
-    padding: 12px;
-  }
-
-  .page-header {
-    gap: 10px;
-  }
-
-  h1 {
-    font-size: 22px;
-  }
-
-  .add-button {
-    min-width: auto;
-    font-size: 15px;
-  }
-
+@media (max-width: 760px) {
   .stats {
-    flex-wrap: wrap;
-    gap: 10px;
-    font-size: 18px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stat:nth-child(4) {
+    border-left: none;
+  }
+
+  .stat:nth-child(n + 4) {
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 600px) {
+  .page-header .btn {
+    width: 100%;
   }
 
   .stat {
-    flex: 1 1 40%;
+    padding: 10px 12px;
+  }
+
+  .stat-value {
+    font-size: 20px;
   }
 
   .filters {
     flex-direction: column;
   }
 
-  table {
-    font-size: 14px;
+  .search-field,
+  .filters select {
+    flex: none;
+    min-width: 0;
   }
 
-  th,
-  td {
-    padding: 8px 5px;
+  .applications-table th,
+  .applications-table td {
+    padding: 10px 12px;
   }
 }

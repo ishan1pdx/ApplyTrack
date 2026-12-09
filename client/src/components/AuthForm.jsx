@@ -128,7 +128,7 @@ export default function AuthForm({ mode = 'login', onSubmit }) {
         </div>
       )}
 
-      <button type="submit" className="button-primary" disabled={submitting}>
+      <button type="submit" className="btn btn-primary" disabled={submitting}>
         {submitting ? config.submittingLabel : config.submitLabel}
       </button>
 

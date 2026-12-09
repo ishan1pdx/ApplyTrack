@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { getCurrentUser, logout } from '../api/auth';
+import Brand from './Brand';
 
 export default function RequireAuth() {
   const location = useLocation();
@@ -29,16 +30,39 @@ export default function RequireAuth() {
       setSigningOut(false);
     }
   }
-  if (session.key !== location.key) return <p>Checking session…</p>;
+  if (session.key !== location.key) return <p className="page-status">Checking session…</p>;
   if (session.error?.status === 401) return <Navigate to="/login" replace />;
-  if (session.error) return <p role="alert">{session.error.message} <button onClick={() => setRetry((value) => value + 1)}>Retry</button></p>;
+  if (session.error) {
+    return (
+      <div className="page">
+        <p className="alert alert-error" role="alert">
+          {session.error.message}
+          <button className="btn btn-secondary btn-small" onClick={() => setRetry((value) => value + 1)}>Retry</button>
+        </p>
+      </div>
+    );
+  }
+  const { email } = session.user;
   return (
     <>
-      <div className="session-bar">
-        <span>{session.user.email}</span>
-        <button onClick={handleLogout} disabled={signingOut}>{signingOut ? 'Logging out…' : 'Log out'}</button>
-        {logoutError && <p role="alert">{logoutError}</p>}
-      </div>
+      <header className="navbar">
+        <div className="navbar-inner">
+          <Link to="/dashboard" className="brand">
+            <Brand />
+          </Link>
+          <div className="session">
+            <span className="session-email">{email}</span>
+            <button className="btn btn-nav btn-small" onClick={handleLogout} disabled={signingOut}>
+              {signingOut ? 'Logging out…' : 'Log out'}
+            </button>
+          </div>
+        </div>
+      </header>
+      {logoutError && (
+        <div className="session-alert">
+          <p className="alert alert-error" role="alert">{logoutError}</p>
+        </div>
+      )}
       <Outlet />
     </>
   );

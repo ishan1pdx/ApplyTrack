@@ -138,16 +138,26 @@ export default function ApplicationForm({
         <p className="form-error form-error-banner" role="alert">{formError}</p>
       )}
 
-      <div className="form-field">
-        <label htmlFor="company">Company *</label>
-        <input type="text" maxLength={MAX_LENGTH} {...fieldProps('company')} />
-        {errorMessage('company')}
-      </div>
+      <div className="form-row">
+        <div className="form-field">
+          <label htmlFor="company">Company <span className="required">*</span></label>
+          <input
+            type="text"
+            maxLength={MAX_LENGTH}
+            {...fieldProps('company')}
+          />
+          {errorMessage('company')}
+        </div>
 
-      <div className="form-field">
-        <label htmlFor="jobTitle">Job title *</label>
-        <input type="text" maxLength={MAX_LENGTH} {...fieldProps('jobTitle')} />
-        {errorMessage('jobTitle')}
+        <div className="form-field">
+          <label htmlFor="jobTitle">Job title <span className="required">*</span></label>
+          <input
+            type="text"
+            maxLength={MAX_LENGTH}
+            {...fieldProps('jobTitle')}
+          />
+          {errorMessage('jobTitle')}
+        </div>
       </div>
 
       <div className="form-field">
@@ -161,19 +171,19 @@ export default function ApplicationForm({
         {errorMessage('postingUrl')}
       </div>
 
-      <div className="form-field">
-        <label htmlFor="status">Status</label>
-        <select {...fieldProps('status')}>
-          {STATUS_OPTIONS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-        {errorMessage('status')}
-      </div>
-
       <div className="form-row">
+        <div className="form-field">
+          <label htmlFor="status">Status</label>
+          <select {...fieldProps('status')}>
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          {errorMessage('status')}
+        </div>
+
         <div className="form-field">
           <label htmlFor="applicationDate">Application date</label>
           <input type="date" {...fieldProps('applicationDate')} />
@@ -189,15 +199,19 @@ export default function ApplicationForm({
 
       <div className="form-field">
         <label htmlFor="notes">Notes</label>
-        <textarea rows={5} maxLength={MAX_NOTES_LENGTH} {...fieldProps('notes')} />
+        <textarea
+          rows={5}
+          maxLength={MAX_NOTES_LENGTH}
+          {...fieldProps('notes')}
+        />
         {errorMessage('notes')}
       </div>
 
       <div className="application-form-actions">
-        <button type="button" className="button-secondary" onClick={handleCancel} disabled={submitting}>
+        <button type="button" className="btn btn-secondary" onClick={handleCancel} disabled={submitting}>
           Cancel
         </button>
-        <button type="submit" className="button-primary" disabled={submitting}>
+        <button type="submit" className="btn btn-primary" disabled={submitting}>
           {submitting ? 'Saving…' : submitLabel}
         </button>
       </div>
