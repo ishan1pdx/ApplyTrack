@@ -125,6 +125,7 @@ function Dashboard() {
   }
 
   function selectStatus(status) {
+    if (status === statusFilter) return;
     setStatusFilter(status);
     setSearchResults(null);
     setFilterError("");
