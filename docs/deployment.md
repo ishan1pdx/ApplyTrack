@@ -2,8 +2,8 @@
 
 The production server serves the React build and API from one HTTPS address.
 SQLite stores accounts, sessions, and applications on an attached volume.
-Deployment is not complete: a Railway account, hosting access, and live checks
-are still required. Use the Free plan and do not upgrade to Hobby.
+Live site: https://applytrack-production-63ee7950.up.railway.app
+The production service uses a 500 MB persistent volume mounted at /data. Use the Free plan and do not upgrade to Hobby.
 
 ## Account and GitHub service
 
@@ -17,13 +17,16 @@ are still required. Use the Free plan and do not upgrade to Hobby.
 5. Configure the build command:
 
    ```bash
-   npm ci --include=dev && npm --prefix server ci --omit=dev && npm run build
+   npm install --include=dev && npm --prefix server ci --omit=dev && npm run build
    ```
 
 6. Set the start command to `node server/index.js` and healthcheck to `/api/health`.
 7. Attach the Free plan's persistent volume to the app service at `/data` before
    registering real accounts. The free volume allowance is currently 0.5 GB.
    Do not deploy an extra Postgres service; this app already uses SQLite.
+
+Railpack mounts Vite cache inside node_modules. Use npm install in the build
+command: a second root npm ci failed with EBUSY when removing that cache.
 
 ## Environment and domain
 

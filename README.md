@@ -2,6 +2,8 @@
 
 A job application tracker for CS 465 Full Stack Web Development.
 
+Live site: https://applytrack-production-63ee7950.up.railway.app
+
 ## Team
 - Ishan Dhar
 - Aidan Brennan
@@ -78,8 +80,8 @@ Run backend checks from `server/` with `npm test`.
 ## Deployment and submission
 
 The production server serves the React build and API from one origin. Follow
-[the free deployment guide](docs/deployment.md). No public deployment URL has yet
-been verified. Add the live URL here after deployment and acceptance testing.
+[the free deployment guide](docs/deployment.md). The live site is linked above. It uses a Railway service and a persistent SQLite
+volume. See the verification record for deployment acceptance checks.
 
 See [the submission checklist](docs/submission-checklist.md) for remaining journal,
 review, and contribution evidence, and [the source list](docs/sources.md) for the

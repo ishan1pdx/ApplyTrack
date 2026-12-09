@@ -43,10 +43,23 @@ Screenshots of the dashboard, forms, and details were visually inspected. Backen
 tests and the prior DOM harness separately check cross-account access and failed
 save recovery. This is not an accessibility audit or exhaustive device coverage.
 
-## Hosted checks still required
+## Hosted acceptance results
 
-Follow the acceptance list in deployment.md after creating the free account.
-Verify HTTPS cookies, the assigned host/port, direct route refresh, both users'
-data isolation, and persistence after a hosting restart. Record the actual live
-URL in the README and individual journals. Do not label the deployment complete
-until these checks pass on that URL.
+Live site: https://applytrack-production-63ee7950.up.railway.app
+
+Railway deployment f201ad01-3203-49cb-8046-e985241c0722 reached SUCCESS from
+main commit 4161021. A 500 MB volume is mounted at /data, with the SQLite file
+at /data/applytrack.sqlite. The service has sleeping enabled and a 0.5 GB memory
+limit. No paid plan upgrade was performed.
+
+Synthetic acceptance checks passed over HTTPS for health, registration, login,
+logout, Secure/HttpOnly/SameSite cookie attributes, required-field validation,
+create/read/update, combined search and status filtering, unauthenticated access,
+and cross-account read/edit/delete isolation. Direct SPA routes returned the
+frontend correctly. The deployed login screen was also inspected in the browser.
+
+After restarting the service, the same account, session, and application were
+still available. The synthetic application was deleted and its test session
+logged out after the persistence check. This confirms persistence across the
+observed restart, not a guarantee of future provider availability. Keep an eye
+on free-plan credits and account limits through grading.

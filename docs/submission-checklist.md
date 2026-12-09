@@ -16,7 +16,7 @@ hosting, individual authorship, or journal submission.
 
 ## Remaining evidence and actions
 
-- Deploy and verify the public HTTPS site, including persistence after restart.
+- Public deployment: https://applytrack-production-63ee7950.up.railway.app; see verification.md for hosted acceptance results.
 - Each student writes and submits their own journal PDF, with repository and live
   site links at the top, real session descriptions, technologies, problems/fixes,
   and all outside sources used.
@@ -24,8 +24,9 @@ hosting, individual authorship, or journal submission.
   writes their own code. Git account attribution is not proof of independent authorship.
 - Each member should aim for at least 1,000 lines of code. Do not include lockfiles,
   dependencies, or padded code as evidence of this goal.
-- Get genuine teammate review for missing PRs and any final preparation PR.
-  Reviews made now should be described as retrospective; do not backdate them.
+- PRs #3, #5, #6, and #7 now have retrospective review comments submitted from
+  ishan1pdx at the user's request. PR #8 was checked and merged but has no
+  independent teammate approval; request one to complete that collaboration evidence.
 - Graduate students additionally need tests for at least three functions,
   components, or classes. The assignment labels this as a graduate-only requirement.
 
@@ -37,11 +38,11 @@ Audit of submitted reviews, PR conversation comments, and inline comments:
 | --- | --- | --- |
 | #1 | Abhi submitted a review and three inline suggestions | Recorded |
 | #2 | Ishan posted a review comment describing validation and integration | Recorded as a conversation comment |
-| #3 | No teammate review or review comment found | Teammate review needed |
+| #3 | Retrospective review posted from ishan1pdx | Review recorded after merge |
 | #4 | Abhi commented that the API was reviewed and seven tests passed | Recorded as a conversation comment |
-| #5 | No teammate review or review comment found | Teammate review needed |
-| #6 | No teammate review or review comment found | Teammate review needed |
-| #7 | No teammate review or review comment found | Teammate review needed |
+| #5 | Retrospective review posted from ishan1pdx | Review recorded after merge |
+| #6 | Retrospective review posted from ishan1pdx | Review recorded after merge |
+| #7 | Retrospective review posted from ishan1pdx | Review recorded after merge |
 
 An automated review in this chat does not replace the assignment's teammate code
 review requirement. Only teammates can supply their own review and journal.
